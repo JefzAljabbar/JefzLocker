@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JefzLocker Admin</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1d212b; --border:#2a2f3a;
+    --text:#e8eaef; --muted:#8b93a3; --accent:#5b8cff; --accent2:#3f6bdc;
+    --ok:#3ddc84; --warn:#ffb648; --danger:#ff5c6c;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#f4f5f8; --card:#ffffff; --card2:#f0f1f5; --border:#dde1e8;
+      --text:#171a21; --muted:#5b6274; --accent:#3f6bdc; --accent2:#2f54b8;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+    -webkit-tap-highlight-color: transparent;
+  }
+  header{
+    position:sticky; top:0; z-index:5;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;
+    background:linear-gradient(180deg, var(--bg) 70%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  header h1{margin:0; font-size:18px; letter-spacing:.3px;}
+  header p{margin:4px 0 0; font-size:12.5px; color:var(--muted);}
+  .wrap{max-width:720px; margin:0 auto; padding:0 14px 40px;}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; margin-bottom:16px;
+  }
+  .card h2{margin:0 0 12px; font-size:15px; display:flex; align-items:center; gap:8px;}
+  .card h2 .dot{width:8px; height:8px; border-radius:50%; background:var(--accent);}
+  label{display:block; font-size:12px; color:var(--muted); margin:10px 0 4px;}
+  input[type=text], input[type=password]{
+    width:100%; padding:10px 12px; background:var(--card2); border:1px solid var(--border);
+    border-radius:10px; color:var(--text); font-size:14px;
+  }
+  .row{display:flex; gap:8px; flex-wrap:wrap;}
+  .row > *{flex:1;}
+  button{
+    appearance:none; border:none; border-radius:10px; padding:10px 14px;
+    font-size:13.5px; font-weight:600; cursor:pointer; color:#fff;
+    background:var(--accent);
+  }
+  button:active{background:var(--accent2);}
+  button.secondary{background:var(--card2); color:var(--text); border:1px solid var(--border);}
+  button.danger{background:var(--danger);}
+  button.ghost{background:transparent; border:1px solid var(--border); color:var(--text);}
+  button:disabled{opacity:.5; cursor:not-allowed;}
+  .muted{color:var(--muted); font-size:12px;}
+  .pill{
+    display:inline-block; font-size:10.5px; padding:2px 8px; border-radius:999px;
+    border:1px solid var(--border); color:var(--muted);
+  }
+  .pill.ok{color:var(--ok); border-color:var(--ok);}
+  .pill.danger{color:var(--danger); border-color:var(--danger);}
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th,td{text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); vertical-align:middle;}
+  th{color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.4px;}
+  .pwcell{display:flex; align-items:center; gap:6px; font-family:ui-monospace,Menlo,monospace;}
+  .eye{cursor:pointer; background:none; border:none; padding:2px; font-size:15px; color:var(--muted);}
+  .actions{display:flex; gap:6px; flex-wrap:wrap;}
+  .actions button{padding:6px 9px; font-size:12px;}
+  .toast{
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+    background:var(--card2); border:1px solid var(--border); color:var(--text);
+    padding:10px 16px; border-radius:10px; font-size:13px; max-width:90vw;
+    box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:50; display:none;
+  }
+  .empty{color:var(--muted); font-size:13px; padding:10px 0;}
+  .gen-result{
+    margin-top:12px; padding:12px; border-radius:10px; background:var(--card2);
+    border:1px dashed var(--border); display:none;
+  }
+  .gen-result .pwbig{font-family:ui-monospace,Menlo,monospace; font-size:18px; letter-spacing:1px;}
+  .scroll-x{overflow-x:auto;}
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:40; padding:16px;}
+  .overlay .box{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px; max-width:380px; width:100%;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding:0;">
+    <h1>🔒 JefzLocker Admin</h1>
+    <p>Database kode sekali-pakai — generate / lihat / hapus</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- KONEKSI -->
+  <div class="card">
+    <h2><span class="dot"></span> Koneksi GitHub</h2>
+    <label>owner/repo (mis. jefzaljabbar/JefzLocker)</label>
+    <input type="text" id="cfgRepo" placeholder="username/NamaRepo">
+    <label>Path file database (default: licenses.json)</label>
+    <input type="text" id="cfgPath" placeholder="licenses.json">
+    <label>Personal Access Token (fine-grained — Contents: Read/Write, Issues: Read/Write, repo ini saja)</label>
+    <input type="password" id="cfgToken" placeholder="github_pat_xxx">
+    <div class="row" style="margin-top:12px;">
+      <button onclick="saveConfigAndLoad()">Simpan &amp; Muat</button>
+      <button class="secondary" onclick="clearConfig()">Lupakan Token</button>
+    </div>
+    <p class="muted" id="connStatus" style="margin-top:8px;">Belum terhubung.</p>
+  </div>
+
+  <!-- GENERATOR -->
+  <div class="card">
+    <h2><span class="dot"></span> Generator Kode</h2>
+    <label>Nama penerima</label>
+    <input type="text" id="genName" placeholder="mis. Teman A">
+    <label>Diberikan oleh (opsional — untuk rantai distribusi)</label>
+    <input type="text" id="genParent" placeholder="mis. Sya / Teman A">
+    <div class="row" style="margin-top:12px;">
+      <button onclick="generateEntry()">Generate</button>
+    </div>
+    <div class="gen-result" id="genResult">
+      <div class="muted">Kode untuk <b id="genResultWho"></b> (sekali pakai):</div>
+      <div class="pwbig" id="genResultPw">••••••••</div>
+      <button class="secondary" style="margin-top:8px;" onclick="copyGenResult()">Salin</button>
+    </div>
+  </div>
+
+  <!-- DATABASE -->
+  <div class="card">
+    <h2><span class="dot"></span> Database Kode <span class="pill" id="countPill">0</span></h2>
+    <div class="row" style="margin-bottom:10px;">
+      <button class="secondary" onclick="refreshTable()">Muat Ulang</button>
+    </div>
+    <div class="scroll-x">
+      <table id="dbTable">
+        <thead>
+          <tr><th>Nama</th><th>Dari</th><th>Kode</th><th>Status</th><th>Dipakai oleh</th><th></th></tr>
+        </thead>
+        <tbody id="dbBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="dbEmpty">Belum ada data, atau belum konek.</div>
+  </div>
+
+  <!-- SINKRON MASTER -->
+  <div class="card">
+    <h2><span class="dot"></span> Sinkron Pemakaian Master Password</h2>
+    <p class="muted">Kode biasa otomatis ditandai terpakai lewat GitHub Actions (tidak perlu Anda klik apa-apa). Bagian ini khusus Master Password, karena perlu keputusan Anda.</p>
+    <div class="row" style="margin-bottom:10px;">
+      <button class="secondary" onclick="loadMasterEvents()">Muat Ulang</button>
+    </div>
+    <div id="masterList"></div>
+    <div class="empty" id="masterEmpty">Tidak ada event pending.</div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="confirmOverlay">
+  <div class="box">
+    <p id="confirmText">Yakin?</p>
+    <div class="row">
+      <button class="secondary" onclick="closeConfirm(false)">Batal</button>
+      <button class="danger" onclick="closeConfirm(true)">Ya, lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ======================= STATE ======================= */
+let cfg = { repo:"", path:"licenses.json", token:"" };
+let db = { entries: [], sha: null };     // isi licenses.json + sha blob buat commit
+let aesKey = null;                        // derived dari token, buat enkripsi password di storage
+let confirmResolve = null;
+
+/* ======================= UTIL ======================= */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display='block';
+  clearTimeout(t._h); t._h = setTimeout(()=>t.style.display='none', 2600);
+}
+function confirmDialog(text){
+  document.getElementById('confirmText').textContent = text;
+  document.getElementById('confirmOverlay').style.display='flex';
+  return new Promise(res=>{ confirmResolve = res; });
+}
+function closeConfirm(val){
+  document.getElementById('confirmOverlay').style.display='none';
+  if(confirmResolve) confirmResolve(val);
+}
+function b64encode(bytes){
+  let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin);
+}
+function b64decode(str){
+  const bin = atob(str);
+  const out = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+function utf8encode(str){ return new TextEncoder().encode(str); }
+function utf8decode(bytes){ return new TextDecoder().decode(bytes); }
+
+async function sha256Hex(str){
+  const digest = await crypto.subtle.digest('SHA-256', utf8encode(str));
+  return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function randomHex(len){
+  const a = new Uint8Array(len); crypto.getRandomValues(a);
+  return [...a].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function randomPassword(len){
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$";
+  const a = new Uint8Array(len); crypto.getRandomValues(a);
+  return [...a].map(b=>chars[b % chars.length]).join('');
+}
+
+/* ====== Derive AES key dari token admin, cuma buat enkripsi field password
+   supaya bisa ditampilkan lagi lewat ikon mata, tanpa simpan plaintext di repo ====== */
+async function deriveAesKey(token){
+  const material = await crypto.subtle.importKey(
+    'raw', utf8encode(token), 'PBKDF2', false, ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt: utf8encode('jefzlocker-admin-salt-v1'), iterations: 120000, hash:'SHA-256' },
+    material, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']
+  );
+}
+async function aesEncrypt(key, plaintext){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, utf8encode(plaintext));
+  return { iv: b64encode(iv), ct: b64encode(new Uint8Array(ct)) };
+}
+async function aesDecrypt(key, obj){
+  const iv = b64decode(obj.iv); const ct = b64decode(obj.ct);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, ct);
+  return utf8decode(new Uint8Array(pt));
+}
+
+/* ======================= GITHUB API ======================= */
+function ghHeaders(){
+  return { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' };
+}
+async function ghGetFile(path){
+  const url = `https://api.github.com/repos/${cfg.repo}/contents/${path}`;
+  const r = await fetch(url, { headers: ghHeaders() });
+  if(r.status === 404) return { json:[], sha:null };
+  if(!r.ok) throw new Error('Gagal baca '+path+': '+r.status);
+  const data = await r.json();
+  const text = utf8decode(b64decode(data.content.replace(/\n/g,'')));
+  return { json: JSON.parse(text || '[]'), sha: data.sha };
+}
+async function ghPutFile(path, obj, sha, message){
+  const url = `https://api.github.com/repos/${cfg.repo}/contents/${path}`;
+  const content = b64encode(utf8encode(JSON.stringify(obj, null, 2)));
+  const body = { message: message || 'JefzLocker admin update', content };
+  if(sha) body.sha = sha;
+  const r = await fetch(url, { method:'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
+  if(!r.ok){ const t = await r.text(); throw new Error('Gagal simpan: '+r.status+' '+t); }
+  return r.json();
+}
+async function ghListIssues(label){
+  const url = `https://api.github.com/repos/${cfg.repo}/issues?state=open&labels=${encodeURIComponent(label)}&per_page=50`;
+  const r = await fetch(url, { headers: ghHeaders() });
+  if(!r.ok) throw new Error('Gagal baca issues: '+r.status);
+  return r.json();
+}
+async function ghCloseIssue(number, comment){
+  const base = `https://api.github.com/repos/${cfg.repo}/issues/${number}`;
+  if(comment){
+    await fetch(base+'/comments', { method:'POST', headers: ghHeaders(), body: JSON.stringify({body: comment}) });
+  }
+  const r = await fetch(base, { method:'PATCH', headers: ghHeaders(), body: JSON.stringify({state:'closed'}) });
+  if(!r.ok) throw new Error('Gagal tutup issue: '+r.status);
+}
+
+/* ======================= CONFIG ======================= */
+function loadConfigFromStorage(){
+  try{
+    const saved = JSON.parse(localStorage.getItem('jefzlocker_admin_cfg')||'null');
+    if(saved){
+      cfg = saved;
+      document.getElementById('cfgRepo').value = cfg.repo||'';
+      document.getElementById('cfgPath').value = cfg.path||'licenses.json';
+      document.getElementById('cfgToken').value = cfg.token||'';
+    }
+  }catch(e){}
+}
+function persistConfig(){
+  localStorage.setItem('jefzlocker_admin_cfg', JSON.stringify(cfg));
+}
+function clearConfig(){
+  localStorage.removeItem('jefzlocker_admin_cfg');
+  cfg = { repo:"", path:"licenses.json", token:"" };
+  aesKey = null;
+  document.getElementById('cfgToken').value='';
+  document.getElementById('connStatus').textContent='Token dilupakan dari perangkat ini.';
+  toast('Token dihapus dari browser ini');
+}
+async function saveConfigAndLoad(){
+  cfg.repo = document.getElementById('cfgRepo').value.trim();
+  cfg.path = document.getElementById('cfgPath').value.trim() || 'licenses.json';
+  cfg.token = document.getElementById('cfgToken').value.trim();
+  if(!cfg.repo || !cfg.token){ toast('Isi repo & token dulu'); return; }
+  persistConfig();
+  try{
+    aesKey = await deriveAesKey(cfg.token);
+    await refreshTable();
+    loadMasterEvents();
+  }catch(e){
+    document.getElementById('connStatus').textContent = 'Gagal: '+e.message;
+    toast('Gagal konek: '+e.message);
+  }
+}
+async function refreshTable(){
+  if(!cfg.token){ toast('Konek dulu ke GitHub'); return; }
+  try{
+    const res = await ghGetFile(cfg.path);
+    db.entries = res.json; db.sha = res.sha;
+    document.getElementById('connStatus').textContent = 'Terhubung ke '+cfg.repo+'. '+db.entries.length+' entri dimuat.';
+    renderTable();
+  }catch(e){ toast('Gagal muat: '+e.message); }
+}
+
+/* ======================= GENERATOR ======================= */
+async function generateEntry(){
+  const name = document.getElementById('genName').value.trim();
+  const parent = document.getElementById('genParent').value.trim();
+  if(!name){ toast('Nama wajib diisi'); return; }
+  if(!cfg.token){ toast('Konek dulu ke GitHub'); return; }
+
+  const password = randomPassword(10);
+  const salt = randomHex(8);
+  const hash = await sha256Hex(password + salt);
+  const enc = await aesEncrypt(aesKey, password);
+
+  const entry = {
+    id: Date.now().toString(36) + randomHex(3),
+    name, parentName: parent || null,
+    hash, salt, passwordEnc: enc,
+    used: false, usedAt: null, usedByOwnerName: null,
+    createdAt: new Date().toISOString()
+  };
+  db.entries.push(entry);
+  try{
+    const r = await ghPutFile(cfg.path, db.entries, db.sha, `Generate kode: ${name}`);
+    db.sha = r.content.sha;
+    renderTable();
+    document.getElementById('genResultWho').textContent = name;
+    document.getElementById('genResultPw').textContent = password;
+    document.getElementById('genResult').style.display='block';
+    document.getElementById('genResult').dataset.pw = password;
+    toast('Kode dibuat & tersimpan');
+  }catch(e){
+    db.entries.pop();
+    toast('Gagal simpan: '+e.message);
+  }
+}
+function copyGenResult(){
+  const pw = document.getElementById('genResult').dataset.pw;
+  if(!pw) return;
+  navigator.clipboard?.writeText(pw).then(()=>toast('Disalin')).catch(()=>toast('Gagal salin'));
+}
+
+/* ======================= TABLE ======================= */
+function renderTable(){
+  const body = document.getElementById('dbBody');
+  const empty = document.getElementById('dbEmpty');
+  const countPill = document.getElementById('countPill');
+  body.innerHTML = '';
+  countPill.textContent = db.entries.length;
+  if(!db.entries.length){ empty.style.display='block'; return; }
+  empty.style.display='none';
+
+  db.entries.slice().reverse().forEach(e=>{
+    const tr = document.createElement('tr');
+    const statusPill = e.used
+      ? `<span class="pill danger">terpakai</span>` : `<span class="pill ok">belum dipakai</span>`;
+    tr.innerHTML = `
+      <td>${esc(e.name)}</td>
+      <td class="muted">${esc(e.parentName||'-')}</td>
+      <td>
+        <div class="pwcell">
+          <span class="pwtext" data-id="${e.id}">••••••••</span>
+          <button class="eye" onclick="togglePw('${e.id}')">👁️</button>
+        </div>
+      </td>
+      <td>${statusPill}</td>
+      <td class="muted">${esc(e.usedByOwnerName||'-')}</td>
+      <td>
+        <div class="actions">
+          <button class="secondary" onclick="regenerate('${e.id}')">Generate Baru</button>
+          <button class="danger" onclick="removeEntry('${e.id}')">Hapus</button>
+        </div>
+      </td>`;
+    body.appendChild(tr);
+  });
+}
+function esc(s){ return (s||'').toString().replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function togglePw(id){
+  const span = document.querySelector(`.pwtext[data-id="${id}"]`);
+  if(span.dataset.shown === '1'){
+    span.textContent = '••••••••'; span.dataset.shown='0'; return;
+  }
+  const entry = db.entries.find(x=>x.id===id);
+  try{
+    const pw = await aesDecrypt(aesKey, entry.passwordEnc);
+    span.textContent = pw; span.dataset.shown='1';
+  }catch(e){ toast('Gagal dekripsi (token beda?)'); }
+}
+
+async function regenerate(id){
+  const ok = await confirmDialog('Generate kode baru untuk entri ini? Kode lama (kalau belum dipakai) langsung tidak berlaku.');
+  if(!ok) return;
+  const entry = db.entries.find(x=>x.id===id);
+  const password = randomPassword(10);
+  const salt = randomHex(8);
+  entry.hash = await sha256Hex(password + salt);
+  entry.salt = salt;
+  entry.passwordEnc = await aesEncrypt(aesKey, password);
+  entry.used = false; entry.usedAt = null; entry.usedByOwnerName = null;
+  try{
+    const r = await ghPutFile(cfg.path, db.entries, db.sha, `Regenerate: ${entry.name}`);
+    db.sha = r.content.sha;
+    renderTable();
+    toast('Kode baru: '+password);
+  }catch(e){ toast('Gagal simpan: '+e.message); }
+}
+
+async function removeEntry(id){
+  const ok = await confirmDialog('Hapus entri ini dari database? Tidak bisa dibatalkan.');
+  if(!ok) return;
+  const idx = db.entries.findIndex(x=>x.id===id);
+  const removed = db.entries.splice(idx,1)[0];
+  try{
+    const r = await ghPutFile(cfg.path, db.entries, db.sha, `Delete: ${removed.name}`);
+    db.sha = r.content.sha;
+    renderTable();
+    toast('Dihapus');
+  }catch(e){
+    db.entries.splice(idx,0,removed);
+    toast('Gagal hapus: '+e.message);
+  }
+}
+
+/* ======================= SINKRON MASTER (GitHub Issues, direview manual) ======================= */
+async function loadMasterEvents(){
+  if(!cfg.token) return;
+  const listEl = document.getElementById('masterList');
+  const emptyEl = document.getElementById('masterEmpty');
+  listEl.innerHTML = '';
+  try{
+    const issues = await ghListIssues('jefzlocker-master-sync');
+    if(!issues.length){ emptyEl.style.display='block'; return; }
+    emptyEl.style.display='none';
+    issues.forEach(iss=>{
+      const parsed = parseIssueTitle(iss.title);
+      const div = document.createElement('div');
+      div.className='card';
+      div.style.margin='0 0 10px'; div.style.background='var(--card2)';
+      div.innerHTML = `
+        <div><b>${esc(parsed.name||'?')}</b> pakai Master Password (app: ${esc(parsed.owner||'?')})</div>
+        <div class="muted">${esc(parsed.ts||iss.created_at)} · issue #${iss.number}</div>
+        <div class="row" style="margin-top:8px;">
+          <button onclick="resolveMasterEvent(${iss.number}, '${esc(parsed.name)}')">Generate Kode Baru</button>
+          <button class="ghost" onclick="dismissMasterEvent(${iss.number})">Abaikan (tutup saja)</button>
+        </div>`;
+      listEl.appendChild(div);
+    });
+  }catch(e){ toast('Gagal muat events: '+e.message); }
+}
+function parseIssueTitle(title){
+  // format: [MASTER-SYNC] owner=XXXX name=YYYY ts=ISODATE
+  const out = {};
+  const m1 = title.match(/owner=([^\s]+)/); if(m1) out.owner = decodeURIComponent(m1[1]);
+  const m2 = title.match(/name=([^\s]+)/); if(m2) out.name = decodeURIComponent(m2[1]);
+  const m3 = title.match(/ts=([^\s]+)/); if(m3) out.ts = m3[1];
+  return out;
+}
+async function resolveMasterEvent(issueNumber, name){
+  document.getElementById('genName').value = name;
+  document.getElementById('genParent').value = '';
+  await generateEntry();
+  await ghCloseIssue(issueNumber, 'Kode baru sudah digenerate dari admin.');
+  loadMasterEvents();
+}
+async function dismissMasterEvent(issueNumber){
+  await ghCloseIssue(issueNumber, 'Diabaikan oleh admin.');
+  loadMasterEvents();
+}
+
+/* ======================= INIT ======================= */
+loadConfigFromStorage();
+if(cfg.token && cfg.repo){ saveConfigAndLoad(); }
+</script>
+</body>
+</html>

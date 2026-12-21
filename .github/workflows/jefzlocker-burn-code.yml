@@ -1,0 +1,72 @@
+name: JefzLocker - Burn Used Code
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  burn:
+    if: contains(github.event.issue.labels.*.name, 'jefzlocker-code-used')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Tandai kode terpakai di licenses.json
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const title = context.payload.issue.title;
+
+            const idMatch = title.match(/id=([^\s]+)/);
+            if (!idMatch) { core.setFailed('Tidak menemukan id di judul issue: ' + title); return; }
+            const targetId = decodeURIComponent(idMatch[1]);
+
+            const ownerMatch = title.match(/owner=([^\s]+)/);
+            const ownerName = ownerMatch ? decodeURIComponent(ownerMatch[1]) : null;
+
+            const path = 'licenses.json'; // harus sama dengan LockerConfig.LICENSES_PATH
+            const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+
+            const entry = data.find(e => e.id === targetId);
+            if (!entry) { core.setFailed('Entry id ' + targetId + ' tidak ditemukan'); return; }
+
+            if (!entry.used) {
+              entry.used = true;
+              entry.usedAt = new Date().toISOString();
+              entry.usedByOwnerName = ownerName;
+              fs.writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+              core.info('Kode ' + targetId + ' ditandai terpakai.');
+            } else {
+              core.info('Kode ' + targetId + ' memang sudah berstatus used, tidak ada perubahan.');
+            }
+
+      - name: Commit & push kalau ada perubahan
+        run: |
+          git config user.name "jefzlocker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add licenses.json
+          git diff --cached --quiet || git commit -m "Auto: tandai kode terpakai (issue #${{ github.event.issue.number }})"
+          git push
+
+      - name: Tutup issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed'
+            });
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: 'Kode sudah otomatis ditandai terpakai oleh JefzLocker Bot.'
+            });
