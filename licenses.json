@@ -43,20 +43,5 @@
     "usedAt": null,
     "handedOffBy": null,
     "createdAt": "2026-12-22T13:20:12.397Z"
-  },
-  {
-    "id": "mxyqedb39c8c77",
-    "name": "Jefz",
-    "parentName": null,
-    "hash": "6c2de89c71a9477dfeab103ae54409a74b7c853ca1fff4b46eb80e3cf1ac9b04",
-    "salt": "19e79035749860d8",
-    "passwordEnc": {
-      "iv": "LG8YbbALbc6hn/Wz",
-      "ct": "p/WEC/j8NMlvQ2ROvtdhbcipgKmLlu02dQk="
-    },
-    "used": false,
-    "usedAt": null,
-    "handedOffBy": null,
-    "createdAt": "2026-12-22T13:20:17.631Z"
   }
 ]
