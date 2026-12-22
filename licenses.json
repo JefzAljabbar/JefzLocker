@@ -28,5 +28,20 @@
     "usedAt": null,
     "handedOffBy": null,
     "createdAt": "2026-12-22T09:33:20.700Z"
+  },
+  {
+    "id": "mxyqe99pd21ea8",
+    "name": "Jefz",
+    "parentName": null,
+    "hash": "84ca0b6a80971de136bba8beda35fae36ca03bfbfbcf37fa4eed5a1ac8b5f61f",
+    "salt": "c241a7483f2155ed",
+    "passwordEnc": {
+      "iv": "iMcNWzha3Og994Hy",
+      "ct": "Kh904R4bvYQ9kUqA6iZoCe4aeqtoeRjXjY4="
+    },
+    "used": false,
+    "usedAt": null,
+    "handedOffBy": null,
+    "createdAt": "2026-12-22T13:20:12.397Z"
   }
 ]
