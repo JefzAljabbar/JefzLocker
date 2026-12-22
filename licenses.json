@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "id": "mxyhvvj1dff3a1",
+    "name": "Hanep",
+    "parentName": null,
+    "hash": "05b22f05a6c2ee16e45e7b8fb3c98b18d41b0fbfae77c119080e30673fd3736b",
+    "salt": "2bca874026d3e337",
+    "passwordEnc": {
+      "iv": "oK5eZh8SGc3m/ypl",
+      "ct": "pCjAqalJ0SWcj3vXwqmfkOPHw/lms5iWDxk="
+    },
+    "used": false,
+    "usedAt": null,
+    "handedOffBy": null,
+    "createdAt": "2026-12-22T09:21:57.853Z"
+  }
+]
