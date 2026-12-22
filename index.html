@@ -178,6 +178,8 @@ let cfg = { repo:"", path:"licenses.json", token:"" };
 let db = { entries: [], sha: null };     // isi licenses.json + sha blob buat commit
 let aesKey = null;                        // derived dari token, buat enkripsi password di storage
 let confirmResolve = null;
+let pendingUsed = new Set();   // id yang sudah dipakai di HP, tapi belum ditulis GitHub Actions
+let writing = 0, writeCount = 0;
 
 /* ======================= UTIL ======================= */
 function toast(msg){
@@ -249,7 +251,7 @@ function ghHeaders(){
 }
 async function ghGetFile(path){
   const url = `https://api.github.com/repos/${cfg.repo}/contents/${path}`;
-  const r = await fetch(url, { headers: ghHeaders() });
+  const r = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
   if(r.status === 404) return { json:[], sha:null };
   if(!r.ok) throw new Error('Gagal baca '+path+': '+r.status);
   const data = await r.json();
@@ -261,13 +263,16 @@ async function ghPutFile(path, obj, sha, message){
   const content = b64encode(utf8encode(JSON.stringify(obj, null, 2)));
   const body = { message: message || 'JefzLocker admin update', content };
   if(sha) body.sha = sha;
-  const r = await fetch(url, { method:'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
+  writing++; writeCount++;
+  let r;
+  try{ r = await fetch(url, { method:'PUT', headers: ghHeaders(), body: JSON.stringify(body) }); }
+  finally{ writing--; }
   if(!r.ok){ const t = await r.text(); throw new Error('Gagal simpan: '+r.status+' '+t); }
   return r.json();
 }
 async function ghListIssues(label){
   const url = `https://api.github.com/repos/${cfg.repo}/issues?state=open&labels=${encodeURIComponent(label)}&per_page=50`;
-  const r = await fetch(url, { headers: ghHeaders() });
+  const r = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
   if(!r.ok) throw new Error('Gagal baca issues: '+r.status);
   return r.json();
 }
@@ -325,8 +330,27 @@ async function refreshTable(){
     db.entries = res.json; db.sha = res.sha;
     document.getElementById('connStatus').textContent = 'Terhubung ke '+cfg.repo+'. '+db.entries.length+' entri dimuat.';
     renderTable();
+    pollLive();
   }catch(e){ toast('Gagal muat: '+e.message); }
 }
+
+/* ======================= UPDATE LANGSUNG ======================= */
+// Laporan "kode dipakai" (issue) muncul lebih dulu daripada licenses.json berubah.
+async function pollLive(){
+  if(!cfg.token || !aesKey || writing || document.hidden) return;
+  const before = writeCount;
+  try{
+    const issues = await ghListIssues('jefzlocker-code-used');
+    const ids = new Set(issues.map(i => (i.title.match(/id=([^\s]+)/)||[])[1]).filter(Boolean));
+    const res = await ghGetFile(cfg.path);
+    if(writing || before !== writeCount) return;   // ada penyimpanan, lewati putaran ini
+    const changed = res.sha !== db.sha || [...ids].join() !== [...pendingUsed].join();
+    pendingUsed = ids;
+    if(changed){ db.entries = res.json; db.sha = res.sha; renderTable(); }
+  }catch(e){ /* coba lagi di putaran berikutnya */ }
+}
+setInterval(pollLive, 5000);
+document.addEventListener('visibilitychange', pollLive);
 
 /* ======================= GENERATOR ======================= */
 async function generateEntry(){
@@ -380,7 +404,7 @@ function renderTable(){
 
   db.entries.slice().reverse().forEach(e=>{
     const tr = document.createElement('tr');
-    const statusPill = e.used
+    const statusPill = (e.used || pendingUsed.has(e.id))
       ? `<span class="pill danger">terpakai</span>` : `<span class="pill ok">belum dipakai</span>`;
     tr.innerHTML = `
       <td>${esc(e.name)}</td>
