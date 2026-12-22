@@ -27,8 +27,8 @@ jobs:
             if (!idMatch) { core.setFailed('Tidak menemukan id di judul issue: ' + title); return; }
             const targetId = decodeURIComponent(idMatch[1]);
 
-            const ownerMatch = title.match(/owner=([^\s]+)/);
-            const ownerName = ownerMatch ? decodeURIComponent(ownerMatch[1]) : null;
+            const fromMatch = title.match(/from=([^\s]+)/);
+            const handedOffBy = fromMatch ? decodeURIComponent(fromMatch[1]) : null;
 
             const path = 'licenses.json'; // harus sama dengan LockerConfig.LICENSES_PATH
             const data = JSON.parse(fs.readFileSync(path, 'utf8'));
@@ -39,9 +39,9 @@ jobs:
             if (!entry.used) {
               entry.used = true;
               entry.usedAt = new Date().toISOString();
-              entry.usedByOwnerName = ownerName;
+              entry.handedOffBy = handedOffBy; // identitas sebelumnya (otomatis dari device), bukan tebakan admin
               fs.writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
-              core.info('Kode ' + targetId + ' ditandai terpakai.');
+              core.info('Kode ' + targetId + ' ditandai terpakai. Diteruskan dari: ' + handedOffBy);
             } else {
               core.info('Kode ' + targetId + ' memang sudah berstatus used, tidak ada perubahan.');
             }
