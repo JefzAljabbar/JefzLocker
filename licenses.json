@@ -13,20 +13,5 @@
     "usedAt": null,
     "handedOffBy": null,
     "createdAt": "2026-12-22T09:21:57.853Z"
-  },
-  {
-    "id": "mxyhvy5mf7d292",
-    "name": "Hanep",
-    "parentName": null,
-    "hash": "13e3ea5764dc913c73495d665518f06d5202c6bafc8e184d30a73588e945421e",
-    "salt": "1fc0227f534f9b17",
-    "passwordEnc": {
-      "iv": "twrGDNu4rg2iCtcH",
-      "ct": "2+tqMDK3dxJDo8xSYmRcNb4qLotQvYom28k="
-    },
-    "used": false,
-    "usedAt": null,
-    "handedOffBy": null,
-    "createdAt": "2026-12-22T09:22:01.258Z"
   }
 ]
