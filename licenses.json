@@ -9,9 +9,9 @@
       "iv": "b6xBtnAdA2/bL11r",
       "ct": "UWaRJ5WxOHxyd2t8RXUUC4anOOwl+sGqRVw="
     },
-    "used": false,
-    "usedAt": null,
-    "handedOffBy": null,
+    "used": true,
+    "usedAt": "2026-12-29T11:56:08.718Z",
+    "handedOffBy": "Hanep",
     "createdAt": "2026-12-22T09:22:24.260Z"
   },
   {
